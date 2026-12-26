@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة الامتحانات والملاحظة — كلية الحاسبات والذكاء الاصطناعي</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: "Cairo", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .nav-item {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-item:hover { background: var(--secondary); }
+    .nav-item.active {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+      font-weight: 700;
+      border-right: 3px solid var(--primary);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-success { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+    .pill-warning { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+    .pill-error { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error); }
+    .pill-primary { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+    .pill-muted { background: var(--secondary); color: var(--muted-foreground); }
+    .tab-btn {
+      padding: 0.5rem 0.875rem;
+      font-size: 0.8125rem;
+      border-bottom: 2px solid transparent;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 700;
+    }
+    .bar-rect { transition: opacity 0.15s ease; cursor: pointer; }
+    .bar-rect:hover { opacity: 0.82; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+    .input-base {
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.8125rem;
+      outline: none;
+    }
+    .input-base:focus { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { opacity: 0.88; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .print-sheet {
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="app" class="flex min-h-screen w-full overflow-x-clip">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="drawerBackdrop" class="no-print fixed inset-0 z-30 hidden bg-black/40 lg:hidden" onclick="toggleDrawer(false)"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="no-print fixed inset-y-0 right-0 z-40 w-64 shrink-0 transform bg-[var(--sidebar)] border-l border-[var(--border)] transition-transform duration-200 translate-x-full lg:translate-x-0 lg:static flex flex-col">
+      <div class="p-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 font-bold text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm truncate">إدارة الامتحانات</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">حاسبات وذكاء اصطناعي</div>
+          </div>
+        </div>
+        <button class="lg:hidden p-1.5 rounded-md hover:bg-[var(--secondary)]" onclick="toggleDrawer(false)" aria-label="إغلاق القائمة">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-[var(--border)]">
+        <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">الفصل الحالي</span>
+            <span id="sidebarTermBadge" class="font-semibold text-[var(--primary)]">الأول 2026-2027</span>
+          </div>
+          <div class="text-[var(--muted-foreground)] truncate" id="sidebarDeptText">القسم العام (جنيرال)</div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-2 space-y-1 overflow-y-auto" id="sideNav"></nav>
+
+      <div class="p-3 border-t border-[var(--border)] text-xs space-y-2">
+        <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+          <span>سعة اللجان الكلية</span>
+          <span class="num font-semibold text-[var(--foreground)]">696 طالب</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+          <div class="h-full bg-[var(--primary)] rounded-full" style="width: 87.3%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+          <span>تغطية الملاحظين</span>
+          <span id="sidebarCoveragePct" class="num font-semibold text-[var(--success)]">87.3%</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="no-print sticky top-0 z-20 bg-[var(--background)]/95 backdrop-blur border-b border-[var(--border)] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button class="lg:hidden btn-secondary !p-2" onclick="toggleDrawer(true)" aria-label="فتح القائمة">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-bold truncate">لوحة التحكم والمتابعة</h1>
+            <p id="pageSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">جامعة بني سويف · ملخص فوري للجان والعجز والمستحقات من ملف الإكسل</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden sm:inline-flex pill pill-warning cursor-pointer" onclick="navigate('allocation', 'empty')">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--warning)]"></span>
+            <span id="headerShortageBadge" class="num">80 ملاحظ ناقص</span>
+          </span>
+          <button class="btn-secondary hidden sm:inline-flex" onclick="navigate('reports')">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+            التقرير اليومي
+          </button>
+          <button class="btn-primary" onclick="navigate('periods'); setTimeout(()=>openAddPeriod(true), 50)">
+            <span>+</span>
+            <span class="hidden sm:inline">إضافة فترة</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main id="mainContent" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5 min-w-0"></main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-4 left-4 z-50 hidden px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-lg text-xs font-medium"></div>
+
+  <script>
+    // ============== REAL DATA EXTRACTED FROM ادارة_الامتحانات_(2).xlsx ==============
+    const HALLS = [
+      {order:1,name:'لجنة 1 قطاع 1 مدرج 1',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 1|داخل قطاع 1',group:'مدرج 1'},
+      {order:2,name:'لجنة 2 قطاع 1 مدرج 1',type:'مدرج',cap:32,minObs:1,maxObs:1,active:true,pos:'داخل قطاع 1',group:'مدرج 1'},
+      {order:3,name:'لجنة 3 قطاع 2 مدرج 1',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'منتصف القطاعين|داخل قطاع 2',group:'مدرج 1'},
+      {order:4,name:'لجنة 4 قطاع 2 مدرج 1',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 2|داخل قطاع 2',group:'مدرج 1'},
+      {order:5,name:'لجنة 5 قطاع 1 مدرج 2',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 1|داخل قطاع 1',group:'مدرج 2'},
+      {order:6,name:'لجنة 6 قطاع 1 مدرج 2',type:'مدرج',cap:32,minObs:1,maxObs:1,active:true,pos:'داخل قطاع 1',group:'مدرج 2'},
+      {order:7,name:'لجنة 7 قطاع 2 مدرج 2',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'منتصف القطاعين|داخل قطاع 2',group:'مدرج 2'},
+      {order:8,name:'لجنة 8 قطاع 2 مدرج 2',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 2|داخل قطاع 2',group:'مدرج 2'},
+      {order:9,name:'لجنة 9 قطاع 1 مدرج 3',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 1|داخل قطاع 1',group:'مدرج 3'},
+      {order:10,name:'لجنة 10 قطاع 1 مدرج 3',type:'مدرج',cap:32,minObs:1,maxObs:1,active:true,pos:'داخل قطاع 1',group:'مدرج 3'},
+      {order:11,name:'لجنة 11 قطاع 2 مدرج 3',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'منتصف القطاعين|داخل قطاع 2',group:'مدرج 3'},
+      {order:12,name:'لجنة 12 قطاع 2 مدرج 3',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 2|داخل قطاع 2',group:'مدرج 3'},
+      {order:13,name:'لجنة 13 قطاع 1 مدرج 4',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 1|داخل قطاع 1',group:'مدرج 4'},
+      {order:14,name:'لجنة 14 قطاع 1 مدرج 4',type:'مدرج',cap:32,minObs:1,maxObs:1,active:true,pos:'داخل قطاع 1',group:'مدرج 4'},
+      {order:15,name:'لجنة 15 قطاع 2 مدرج 4',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'منتصف القطاعين|داخل قطاع 2',group:'مدرج 4'},
+      {order:16,name:'لجنة 16 قطاع 2 مدرج 4',type:'مدرج',cap:32,minObs:1,maxObs:2,active:true,pos:'أمام قطاع 2|داخل قطاع 2',group:'مدرج 4'},
+      {order:17,name:'لجنة 17 قاعة 1',type:'قاعة',cap:24,minObs:1,maxObs:1,active:true,pos:'داخل القاعة',group:'القاعات'},
+      {order:18,name:'لجنة 18 قاعة 2',type:'قاعة',cap:40,minObs:1,maxObs:2,active:true,pos:'داخل القاعة',group:'القاعات'},
+      {order:19,name:'لجنة 19 قاعة 3',type:'قاعة',cap:30,minObs:1,maxObs:1,active:true,pos:'داخل القاعة',group:'القاعات'},
+      {order:20,name:'لجنة 20 قاعة 4',type:'قاعة',cap:40,minObs:1,maxObs:2,active:true,pos:'داخل القاعة',group:'القاعات'},
+      {order:21,name:'لجنة 21 معمل 4 ميديكال',type:'معمل',cap:30,minObs:1,maxObs:1,active:true,pos:'داخل المعمل',group:'المعامل'},
+      {order:22,name:'لجنة 22 معمل 3',type:'معمل',cap:20,minObs:1,maxObs:1,active:true,pos:'داخل المعمل',group:'المعامل'}
+    ];
+
+    let PERIODS = [
+      {id:1,date:'2026-12-26',day:'السبت',slot:'10:00 - 12:00',stage:'بكالريوس',students:522,rooms:17,req:29,assigned:27,diff:-2,status:'ناقص 2'},
+      {id:2,date:'2026-12-26',day:'السبت',slot:'1:00 - 3:00',stage:'بكالريوس',students:343,rooms:11,req:19,assigned:19,diff:0,status:'مكتمل'},
+      {id:3,date:'2026-12-27',day:'الأحد',slot:'10:00 - 12:00',stage:'بكالريوس',students:487,rooms:16,req:27,assigned:25,diff:-2,status:'ناقص 2'},
+      {id:4,date:'2026-12-29',day:'الثلاثاء',slot:'10:00 - 12:00',stage:'بكالريوس',students:625,rooms:20,req:33,assigned:33,diff:0,status:'مكتمل'},
+      {id:5,date:'2026-12-29',day:'الثلاثاء',slot:'1:00 - 3:00',stage:'بكالريوس',students:547,rooms:18,req:30,assigned:29,diff:-1,status:'ناقص 1'},
+      {id:6,date:'2026-12-31',day:'الخميس',slot:'10:00 - 12:00',stage:'بكالريوس',students:672,rooms:21,req:35,assigned:30,diff:-5,status:'ناقص 5'},
+      {id:7,date:'2026-12-31',day:'الخميس',slot:'1:00 - 3:00',stage:'بكالريوس',students:364,rooms:12,req:20,assigned:20,diff:0,status:'مكتمل'},
+      {id:8,date:'2027-01-02',day:'السبت',slot:'10:00 - 12:00',stage:'بكالريوس',students:493,rooms:16,req:27,assigned:24,diff:-3,status:'ناقص 3'},
+      {id:9,date:'2027-01-02',day:'السبت',slot:'1:00 - 3:00',stage:'بكالريوس',students:391,rooms:13,req:22,assigned:21,diff:-1,status:'ناقص 1'},
+      {id:10,date:'2027-01-03',day:'الأحد',slot:'10:00 - 12:00',stage:'بكالريوس',students:697,rooms:22,req:36,assigned:11,diff:-25,status:'ناقص 25'},
+      {id:11,date:'2027-01-05',day:'الثلاثاء',slot:'10:00 - 12:00',stage:'بكالريوس',students:678,rooms:22,req:36,assigned:30,diff:-6,status:'ناقص 6'},
+      {id:12,date:'2027-01-05',day:'الثلاثاء',slot:'1:00 - 3:00',stage:'بكالريوس',students:476,rooms:15,req:26,assigned:24,diff:-2,status:'ناقص 2'},
+      {id:13,date:'2027-01-09',day:'السبت',slot:'10:00 - 12:00',stage:'بكالريوس',students:685,rooms:22,req:36,assigned:32,diff:-4,status:'ناقص 4'},
+      {id:14,date:'2027-01-09',day:'السبت',slot:'1:00 - 3:00',stage:'بكالريوس',students:245,rooms:8,req:14,assigned:14,diff:0,status:'مكتمل'},
+      {id:15,date:'2027-01-11',day:'الإثنين',slot:'10:00 - 12:00',stage:'بكالريوس',students:694,rooms:22,req:36,assigned:30,diff:-6,status:'ناقص 6'},
+      {id:16,date:'2027-01-11',day:'الإثنين',slot:'1:00 - 3:00',stage:'بكالريوس',students:67,rooms:3,req:4,assigned:3,diff:-1,status:'ناقص 1'},
+      {id:17,date:'2027-01-12',day:'الثلاثاء',slot:'10:00 - 12:00',stage:'بكالريوس',students:626,rooms:20,req:33,assigned:32,diff:-1,status:'ناقص 1'},
+      {id:18,date:'2027-01-12',day:'الثلاثاء',slot:'1:00 - 3:00',stage:'بكالريوس',students:325,rooms:11,req:18,assigned:14,diff:-4,status:'ناقص 4'},
+      {id:19,date:'2027-01-14',day:'الخميس',slot:'10:00 - 12:00',stage:'بكالريوس',students:682,rooms:22,req:36,assigned:30,diff:-6,status:'ناقص 6'},
+      {id:20,date:'2027-01-14',day:'الخميس',slot:'1:00 - 3:00',stage:'بكالريوس',students:465,rooms:15,req:26,assigned:24,diff:-2,status:'ناقص 2'},
+      {id:21,date:'2027-01-16',day:'السبت',slot:'10:00 - 12:00',stage:'بكالريوس',students:665,rooms:21,req:35,assigned:33,diff:-2,status:'ناقص 2'},
+      {id:22,date:'2027-01-16',day:'السبت',slot:'1:00 - 3:00',stage:'بكالريوس',students:266,rooms:9,req:15,assigned:15,diff:0,status:'مكتمل'},
+      {id:23,date:'2027-01-17',day:'الأحد',slot:'10:00 - 12:00',stage:'بكالريوس',students:671,rooms:21,req:35,assigned:29,diff:-6,status:'ناقص 6'},
+      {id:24,date:'2027-01-17',day:'الأحد',slot:'1:00 - 3:00',stage:'بكالريوس',students:58,rooms:2,req:3,assigned:2,diff:-1,status:'ناقص 1'}
+    ];
+
+    const DAILY = [
+      {id:1,date:'2026-12-26',day:'السبت',students:865,rooms:28,req:48,assigned:46,diff:-2},
+      {id:2,date:'2026-12-27',day:'الأحد',students:487,rooms:16,req:27,assigned:25,diff:-2},
+      {id:3,date:'2026-12-29',day:'الثلاثاء',students:1172,rooms:38,req:63,assigned:62,diff:-1},
+      {id:4,date:'2026-12-31',day:'الخميس',students:1036,rooms:33,req:55,assigned:50,diff:-5},
+      {id:5,date:'2027-01-02',day:'السبت',students:884,rooms:29,req:49,assigned:45,diff:-4},
+      {id:6,date:'2027-01-03',day:'الأحد',students:697,rooms:22,req:36,assigned:11,diff:-25},
+      {id:7,date:'2027-01-05',day:'الثلاثاء',students:1154,rooms:37,req:62,assigned:54,diff:-8},
+      {id:8,date:'2027-01-09',day:'السبت',students:930,rooms:30,req:50,assigned:46,diff:-4},
+      {id:9,date:'2027-01-11',day:'الإثنين',students:761,rooms:25,req:40,assigned:33,diff:-7},
+      {id:10,date:'2027-01-12',day:'الثلاثاء',students:951,rooms:31,req:51,assigned:46,diff:-5},
+      {id:11,date:'2027-01-14',day:'الخميس',students:1147,rooms:37,req:62,assigned:54,diff:-8},
+      {id:12,date:'2027-01-16',day:'السبت',students:931,rooms:30,req:50,assigned:48,diff:-2},
+      {id:13,date:'2027-01-17',day:'الأحد',students:729,rooms:23,req:38,assigned:31,diff:-7}
+    ];
+
+    const COURSES = [
+      {date:'2026-12-26',slot:'10:00 - 12:00',code:'CS241',name:'Object-Oriented Programming',doctor:'د. حاتم نعمان',students:522,correction:true},
+      {date:'2026-12-26',slot:'10:00 - 12:00',code:'CS211',name:'Data Structures and Algorithms',doctor:'د. نهى يحيى',students:522,correction:true},
+      {date:'2026-12-26',slot:'10:00 - 12:00',code:'CS471',name:'Introduction to Computer Security',doctor:'د. كريم احمد',students:522,correction:true},
+      {date:'2026-12-26',slot:'1:00 - 3:00',code:'CS391',name:'Software Engineering',doctor:'د. محمد صلاح',students:343,correction:true},
+      {date:'2026-12-27',slot:'10:00 - 12:00',code:'M000',name:'Mathematics 0/Biology 0',doctor:'د. محمد ثروت',students:487,correction:true},
+      {date:'2026-12-27',slot:'10:00 - 12:00',code:'MM441',name:'Speech Processing',doctor:'د. امل فؤاد',students:487,correction:true},
+      {date:'2026-12-27',slot:'10:00 - 12:00',code:'IS314',name:'Information Security',doctor:'د. عصام شعبان',students:487,correction:true},
+      {date:'2026-12-27',slot:'10:00 - 12:00',code:'CS351 / CS251',name:'Computer Graphics / Fundamentals',doctor:'د. محمد صلاح',students:487,correction:true},
+      {date:'2026-12-27',slot:'10:00 - 12:00',code:'CS342 / CS341',name:'Automata and Language Theory',doctor:'د. صافيناز',students:487,correction:true},
+      {date:'2026-12-29',slot:'10:00 - 12:00',code:'CS101',name:'Introduction to Computer Science',doctor:'د. كريم احمد',students:625,correction:true},
+      {date:'2026-12-29',slot:'10:00 - 12:00',code:'CS432',name:'Cloud Computing',doctor:'د. شريف مصطفى',students:625,correction:true},
+      {date:'2026-12-29',slot:'1:00 - 3:00',code:'IS211',name:'Databases',doctor:'د. وائل جمعة',students:547,correction:true},
+      {date:'2026-12-29',slot:'1:00 - 3:00',code:'IS212',name:'Introduction to Data Science',doctor:'د. أمل فؤاد',students:547,correction:true},
+      {date:'2026-12-31',slot:'10:00 - 12:00',code:'HU141 / HU241',name:'Computer Law / Computers and Ethics',doctor:'د. هشام',students:672,correction:true},
+      {date:'2026-12-31',slot:'10:00 - 12:00',code:'IS315',name:'Semantic Web and Graph Databases',doctor:'د. عصام',students:672,correction:true},
+      {date:'2026-12-31',slot:'1:00 - 3:00',code:'CS352',name:'Image Processing',doctor:'د. محمد صلاح',students:364,correction:true}
+    ];
+
+    let STAFF = [
+      {id:1,name:'(بدون اسم)',nid:'2831******0499',nidValid:true,cat:'موظفين',job:'تجارة',auto:true,rank:1,external:'',alert:'اسم مفقود'},
+      {id:13,name:'(بدون اسم)',nid:'2661******0237',nidValid:true,cat:'موظفين',job:'-',auto:true,rank:11,external:'',alert:'اسم مفقود'},
+      {id:16,name:'(بدون اسم)',nid:'2860******0409',nidValid:true,cat:'موظفين',job:'اهليه',auto:true,rank:13,external:'',alert:'اسم مفقود'},
+      {id:24,name:'(بدون اسم)',nid:'2860******1077',nidValid:true,cat:'موظفين',job:'امن',auto:true,rank:21,external:'',alert:'اسم مفقود'},
+      {id:29,name:'(بدون اسم)',nid:'2901******0033',nidValid:true,cat:'موظفين',job:'اجازه',auto:true,rank:25,external:'',alert:'اسم مفقود'},
+      {id:79,name:'محمود احمد محمود عبدالعليم',nid:'ناقص',nidValid:false,cat:'هيئة معاونة',job:'معيد',auto:true,rank:37,external:'',alert:'الرقم القومي ناقص أو غير صحيح'},
+      {id:2,name:'احمد انور احمد احمد',nid:'2811******0593',nidValid:true,cat:'موظفين',job:'إداري',auto:true,rank:2,external:'خارجى معهد',alert:''},
+      {id:3,name:'احمد جلال خلف محمد',nid:'2790******0557',nidValid:true,cat:'موظفين',job:'امن',auto:false,rank:null,external:'',alert:''},
+      {id:4,name:'اسماعيل حمدي اسماعيل محمود',nid:'2891******1653',nidValid:true,cat:'عمال',job:'عامل',auto:false,rank:null,external:'',alert:''},
+      {id:14,name:'عبد الحليم معوض عبدالوهاب ابراهيم',nid:'2730******0339',nidValid:true,cat:'عمال',job:'عامل',auto:false,rank:null,external:'',alert:''},
+      {id:32,name:'ميسره رمضان كمال طه',nid:'2910******3094',nidValid:true,cat:'نسبة 6%',job:'شئون طلاب',auto:false,rank:null,external:'',alert:''},
+      {id:38,name:'نجلاء على عبدالجواد عثمان',nid:'2710******0821',nidValid:true,cat:'نسبة 6%',job:'شئون طلاب',auto:false,rank:null,external:'',alert:''},
+      {id:39,name:'محمد سيد قايد حسان',nid:'2721******0119',nidValid:true,cat:'هيئة تدريس',job:'استاذ',auto:false,rank:null,external:'',alert:''},
+      {id:40,name:'عمار ياسر محمد العدل',nid:'2800******0577',nidValid:true,cat:'هيئة تدريس',job:'أستاذ مساعد',auto:false,rank:null,external:'',alert:''},
+      {id:71,name:'احمد فؤاد محمد سعيد',nid:'2800******0414',nidValid:true,cat:'هيئة معاونة',job:'مدرس مساعد',auto:true,rank:33,external:'',alert:''},
+      {id:72,name:'عيسى صبرى المتولى المتولى',nid:'2860******0252',nidValid:true,cat:'هيئة معاونة',job:'مدرس مساعد',auto:true,rank:34,external:'',alert:''},
+      {id:148,name:'عزة فرج حمدى',nid:'2801******0102',nidValid:true,cat:'نسبة 9%',job:'إداري',auto:false,rank:null,external:'',alert:''},
+      {id:149,name:'ماجدة حمدان أبو خطوة',nid:'2800******3801',nidValid:true,cat:'نسبة 9%',job:'إداري',auto:false,rank:null,external:'',alert:''}
+    ];
+
+    const STAFF_COUNTS_SUMMARY = [
+      {cat:'هيئة معاونة', count:75},
+      {cat:'موظفين', count:37},
+      {cat:'هيئة تدريس', count:33},
+      {cat:'نسبة 9%', count:7},
+      {cat:'عمال', count:3},
+      {cat:'نسبة 6%', count:2}
+    ];
+
+    let DIST_ROWS = [
+      {seq:1,room:'لجنة 1 قطاع 1 مدرج 1',name:'احمد انور احمد احمد',cat:'موظفين',pos:'أمام قطاع 1',status:'حضر',amount:100},
+      {seq:2,room:'لجنة 1 قطاع 1 مدرج 1',name:'ساره محمد محمود مصطفى',cat:'هيئة معاونة',pos:'داخل قطاع 1',status:'حضر',amount:100},
+      {seq:3,room:'لجنة 2 قطاع 1 مدرج 1',name:'عيسى صبرى المتولى المتولى',cat:'هيئة معاونة',pos:'داخل قطاع 1',status:'حضر',amount:100},
+      {seq:4,room:'لجنة 3 قطاع 2 مدرج 1',name:'اسماعيل مصطفى رشوان اسماعيل',cat:'موظفين',pos:'منتصف القطاعين',status:'حضر',amount:100},
+      {seq:5,room:'لجنة 3 قطاع 2 مدرج 1',name:'محمود احمد محمود عبدالعليم',cat:'هيئة معاونة',pos:'داخل قطاع 2',status:'حضر',amount:100},
+      {seq:6,room:'لجنة 4 قطاع 2 مدرج 1',name:'ايمان محمد عبد اللطيف درويش',cat:'موظفين',pos:'أمام قطاع 2',status:'حضر',amount:100},
+      {seq:7,room:'لجنة 4 قطاع 2 مدرج 1',name:'شهد محمود عبدالعزيز يوسف',cat:'هيئة معاونة',pos:'داخل قطاع 2',status:'حضر',amount:100},
+      {seq:8,room:'لجنة 5 قطاع 1 مدرج 2',name:'هبه حمزة عبد القادر على',cat:'موظفين',pos:'أمام قطاع 1',status:'حضر',amount:100},
+      {seq:9,room:'لجنة 5 قطاع 1 مدرج 2',name:'سحر حسن نوح سيد',cat:'هيئة معاونة',pos:'داخل قطاع 1',status:'حضر',amount:100},
+      {seq:10,room:'لجنة 6 قطاع 1 مدرج 2',name:'مصطفى سعد جنيدى جنيدى',cat:'هيئة معاونة',pos:'داخل قطاع 1',status:'حضر',amount:100},
+      {seq:11,room:'لجنة 7 قطاع 2 مدرج 2',name:'باسم جميل فؤاد جريس',cat:'موظفين',pos:'منتصف القطاعين',status:'حضر',amount:100},
+      {seq:12,room:'لجنة 7 قطاع 2 مدرج 2',name:'سميه احمد محمد محمد خلاف',cat:'هيئة معاونة',pos:'داخل قطاع 2',status:'حضر',amount:100}
+    ];
+
+    let EMPTY_ROOMS = [
+      {id:1,date:'2026-12-26',day:'السبت',slot:'10:00 - 12:00',room:'لجنة 8 قطاع 2 مدرج 2',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:2,date:'2026-12-26',day:'السبت',slot:'10:00 - 12:00',room:'لجنة 15 قطاع 2 مدرج 4',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:3,date:'2026-12-27',day:'الأحد',slot:'10:00 - 12:00',room:'لجنة 4 قطاع 2 مدرج 1',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:4,date:'2026-12-27',day:'الأحد',slot:'10:00 - 12:00',room:'لجنة 8 قطاع 2 مدرج 2',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:5,date:'2026-12-29',day:'الثلاثاء',slot:'1:00 - 3:00',room:'لجنة 16 قطاع 2 مدرج 4',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:6,date:'2026-12-31',day:'الخميس',slot:'10:00 - 12:00',room:'لجنة 13 قطاع 1 مدرج 4',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:7,date:'2026-12-31',day:'الخميس',slot:'10:00 - 12:00',room:'لجنة 15 قطاع 2 مدرج 4',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:8,date:'2026-12-31',day:'الخميس',slot:'10:00 - 12:00',room:'لجنة 18 قاعة 2',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:9,date:'2027-01-03',day:'الأحد',slot:'10:00 - 12:00',room:'لجنة 5 قطاع 1 مدرج 2',req:2,have:0,miss:2,status:'فارغة تماماً'},
+      {id:10,date:'2027-01-03',day:'الأحد',slot:'10:00 - 12:00',room:'لجنة 6 قطاع 1 مدرج 2',req:1,have:0,miss:1,status:'فارغة تماماً'},
+      {id:11,date:'2027-01-03',day:'الأحد',slot:'10:00 - 12:00',room:'لجنة 7 قطاع 2 مدرج 2',req:2,have:1,miss:1,status:'ينقصها 1'},
+      {id:12,date:'2027-01-03',day:'الأحد',slot:'10:00 - 12:00',room:'لجنة 8 قطاع 2 مدرج 2',req:2,have:1,miss:1,status:'ينقصها 1'}
+    ];
+
+    const PAYOUTS_SUMMARY = [
+      {cat:'موظفين', people:16, units:220, unitType:'لجنة'},
+      {cat:'هيئة معاونة', people:63, units:323, unitType:'لجنة'},
+      {cat:'عمال', people:0, units:0, unitType:'يوم'},
+      {cat:'نسبة 9%', people:0, units:0, unitType:'لجنة'},
+      {cat:'نسبة 6%', people:0, units:0, unitType:'لجنة'},
+      {cat:'هيئة تدريس', people:0, units:0, unitType:'لجنة'}
+    ];
+
+    const PAYOUTS_SAMPLE = [
+      {name:'اسماعيل مصطفى رشوان اسماعيل',nid:'2680******0092',cat:'موظفين',ba:19,pg:0,days:13},
+      {name:'ايمان محمد عبد اللطيف درويش',nid:'2680******0045',cat:'موظفين',ba:19,pg:0,days:13},
+      {name:'صالحه عبد الفتاح طلبه على',nid:'2740******0928',cat:'موظفين',ba:18,pg:0,days:11},
+      {name:'محمد خضر عبد اللطيف محمد',nid:'2801******0777',cat:'موظفين',ba:18,pg:0,days:13},
+      {name:'وفاء مصطفى زكى احمد',nid:'2860******0564',cat:'موظفين',ba:18,pg:0,days:13},
+      {name:'محمد اسامه محمد بكر',nid:'2861******0491',cat:'موظفين',ba:17,pg:0,days:12},
+      {name:'هبه حمزة عبد القادر على',nid:'2841******0043',cat:'موظفين',ba:17,pg:0,days:9},
+      {name:'حنان محمد محمود جوده',nid:'2810******0267',cat:'موظفين',ba:12,pg:0,days:9},
+      {name:'محمد فاروق عبدالعزيز محمد',nid:'2860******0117',cat:'موظفين',ba:12,pg:0,days:7},
+      {name:'احمد انور احمد احمد',nid:'2811******0593',cat:'موظفين',ba:10,pg:0,days:8},
+      {name:'ايمان سيد احمد ابراهيم',nid:'2670******2742',cat:'موظفين',ba:10,pg:0,days:7},
+      {name:'باسم جميل فؤاد جريس',nid:'2880******0132',cat:'موظفين',ba:10,pg:0,days:6},
+      {name:'احمد فؤاد محمد سعيد',nid:'2800******0414',cat:'هيئة معاونة',ba:4,pg:0,days:2},
+      {name:'عيسى صبرى المتولى المتولى',nid:'2860******0252',cat:'هيئة معاونة',ba:4,pg:0,days:2}
+    ];
+
+    let SENIOR_GROUPS = [
+      {group:'لجنة عليا', count:2, total:12000, perHead:6000},
+      {group:'لجنة تمهيدية', count:3, total:15000, perHead:5000},
+      {group:'كنترول المستوى الأول', count:6, total:36000, perHead:6000},
+      {group:'كنترول المستوى الثاني', count:5, total:30000, perHead:6000},
+      {group:'كنترول المستوى الثالث', count:5, total:30000, perHead:6000},
+      {group:'كنترول المستوى الرابع', count:5, total:30000, perHead:6000},
+      {group:'كنترول الدراسات العليا', count:0, total:0, perHead:6000}
+    ];
+
+    const SENIOR_SAMPLE = [
+      {name:'أ.د/ محمد سيد قايد',role:'عميد الكلية ورئيس اللجنة العليا للامتحانات',group:'لجنة عليا',amount:6000,phone:'010****404'},
+      {name:'أ.م.د/ فريد علي موسى',role:'وكيل الكلية لشئون التعليم والطلاب',group:'لجنة عليا',amount:6000,phone:'012****226'},
+      {name:'أ/ هشام محمد عيد',role:'مدير الكلية',group:'لجنة تمهيدية',amount:5000,phone:'012****027'},
+      {name:'أ/ علياء علي طه',role:'نائب مدير الكلية',group:'لجنة تمهيدية',amount:5000,phone:'010****650'},
+      {name:'أ/ عبدالحميد محمد عبدالحميد',role:'مدير شئون التعليم والطلاب',group:'لجنة تمهيدية',amount:5000,phone:'012****202'},
+      {name:'أ.م.د/ ابراهيم الدسوقى فتوح',role:'رئيساً',group:'كنترول المستوى الأول',amount:6000,phone:'011****009'},
+      {name:'د/ شريف مصطفي إبراهيم صالح',role:'عضواً',group:'كنترول المستوى الأول',amount:6000,phone:'010****457'},
+      {name:'أ.م.د/ حسام محمود مفتاح طلب',role:'رئيساً',group:'كنترول المستوى الثاني',amount:6000,phone:'010****364'}
+    ];
+
+    // Live Editable Settings State
+    let SETTINGS = {
+      term: 'الأول',
+      year: '2026-2027',
+      dept: 'القسم العام (جنيرال)',
+      reservePct: 10,
+      tier9Pct: 9,
+      tier6Pct: 6,
+      autoDist: true,
+      rotOffset: 0,
+      rates: {
+        'موظفين': {unit:'لجنة', ba:100, pg:100},
+        'هيئة معاونة': {unit:'لجنة', ba:100, pg:100},
+        'عمال': {unit:'يوم', ba:75, pg:75},
+        'نسبة 9%': {unit:'لجنة', ba:100, pg:100},
+        'نسبة 6%': {unit:'لجنة', ba:100, pg:100},
+        'هيئة تدريس': {unit:'لجنة', ba:100, pg:100}
+      }
+    };
+
+    // UI State
+    let state = {
+      view: 'dashboard',
+      subTab: '',
+      selectedPeriodId: 1,
+      periodFilter: 'all',
+      periodSlot: 'all',
+      periodQuery: '',
+      staffCat: 'الكل',
+      staffQuery: '',
+      staffOnlyAlerts: false,
+      payoutCat: 'الكل',
+      showAddPeriod: false,
+      reportDate: '2026-12-26',
+      reportSlot: 'الفترة الصباحية',
+      reportMode: 'daily', // daily | proctors
+      attendanceDraft: { enrolled: 522, present: 500, excused: 0, cheating: 0, covid: '-', actions: '-', notes: '-' }
+    };
+
+    const NAV_ITEMS = [
+      {id:'dashboard', label:'لوحة التحكم', sub:'ملخص فوري للجان والعجز والمستحقات', badge:'3', icon:'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'},
+      {id:'periods', label:'الجدول والفترات', sub:'إدارة الفترات وجدول المواد والتصحيح', badge:'24', icon:'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'},
+      {id:'allocation', label:'خطة اللجان والتوزيع', sub:'خريطة المدرجات وكشف التوزيع والعجز', badge:'73', badgeTone:'error', icon:'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'},
+      {id:'staff', label:'قاعدة الملاحظين', sub:'بيانات العاملين والتدوير التلقائي والتنبيهات', badge:'157', icon:'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'},
+      {id:'reports', label:'الحضور والتقرير اليومي', sub:'إدخال غياب الطلاب وطباعة الكشوف الرسمية', icon:'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'},
+      {id:'payroll', label:'المستحقات واللجان العليا', sub:'مكافآت الملاحظة والكنترولات والإجمالي العام', icon:'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'},
+      {id:'settings', label:'الإعدادات وخريطة البرنامج', sub:'قواعد الحساب وتحويل الـ 17 شيت لتطبيق فعلي', icon:'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'}
+    ];
+
+    // ============== HELPERS ==============
+    const fmt = n => Number(n || 0).toLocaleString('en-US');
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function computeAllocation(studentCount) {
+      let rem = Math.max(0, Number(studentCount) || 0);
+      const assigned = [];
+      let totalReq = 0, usedRooms = 0;
+      for (const h of HALLS) {
+        if (!h.active || rem <= 0) {
+          assigned.push({ ...h, students: 0, obs: 0, used: false });
+          continue;
+        }
+        const st = Math.min(rem, h.cap);
+        const obs = st >= h.cap * 0.65 ? h.maxObs : h.minObs;
+        assigned.push({ ...h, students: st, obs, used: true });
+        rem -= st;
+        totalReq += obs;
+        usedRooms++;
+      }
+      return { assigned, usedRooms, totalReq, overflow: rem };
+    }
+
+    function calcTotals() {
+      const totalStudents = PERIODS.reduce((a, p) => a + p.students, 0);
+      const totalRooms = PERIODS.reduce((a, p) => a + p.rooms, 0);
+      const totalReq = PERIODS.reduce((a, p) => a + p.req, 0);
+      const totalAssigned = PERIODS.reduce((a, p) => a + p.assigned, 0);
+      const shortage = Math.max(0, totalReq - totalAssigned);
+      const reserve = Math.round(totalReq * (SETTINGS.reservePct / 100));
+      const maxAllowed = totalReq + reserve;
+      const tier9 = Math.round(maxAllowed * (SETTINGS.tier9Pct / 100));
+      const tier6 = Math.round(maxAllowed * (SETTINGS.tier6Pct / 100));
+      const proctorPay = PAYOUTS_SUMMARY.reduce((a, c) => a + c.units * (SETTINGS.rates[c.cat]?.ba || 100), 0);
+      const seniorPay = SENIOR_GROUPS.reduce((a, g) => a + g.total, 0);
+      return { totalStudents, totalRooms, totalReq, totalAssigned, shortage, reserve, maxAllowed, tier9, tier6, proctorPay, seniorPay, grandTotal: proctorPay + seniorPay, pct: totalReq ? ((totalAssigned / totalReq) * 100).toFixed(1) : '0.0' };
+    }
+
+    function toggleDrawer(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('drawerBackdrop');
+      if (open) { sb.classList.remove('translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('translate-x-full'); bd.classList.add('hidden'); }
+    }
+
+    function navigate(view, subTab = '') {
+      state.view = view;
+      state.subTab = subTab || (view === 'periods' ? 'list' : view === 'allocation' ? 'map' : view === 'payroll' ? 'summary' : view === 'settings' ? 'general' : '');
+      toggleDrawer(false);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openAddPeriod(val) {
+      state.showAddPeriod = val;
+      render();
+    }
+
+    function renderNav() {
+      const t = calcTotals();
+      document.getElementById('sidebarTermBadge').textContent = `${SETTINGS.term} ${SETTINGS.year}`;
+      document.getElementById('sidebarDeptText').textContent = SETTINGS.dept;
+      document.getElementById('sidebarCoveragePct').textContent = `${t.pct}%`;
+      document.getElementById('headerShortageBadge').textContent = `${t.shortage} ملاحظ ناقص`;
+
+      document.getElementById('sideNav').innerHTML = NAV_ITEMS.map(item => `
+        <button onclick="navigate('${item.id}')" class="nav-item ${state.view === item.id ? 'active' : ''} w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm text-right">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${item.icon}"/></svg>
+            <span class="truncate">${item.label}</span>
+          </span>
+          ${item.badge ? `<span class="pill ${item.badgeTone === 'error' ? 'pill-error' : 'pill-muted'} num">${item.id === 'periods' ? PERIODS.length : item.id === 'allocation' ? (73 - (12 - EMPTY_ROOMS.length)) : item.badge}</span>` : ''}
+        </button>
+      `).join('');
+
+      const cur = NAV_ITEMS.find(n => n.id === state.view);
+      document.getElementById('pageTitle').textContent = cur.label;
+      document.getElementById('pageSubtitle').textContent = `جامعة بني سويف · ${cur.sub}`;
+    }
+
+    // ============== VIEW 1: DASHBOARD ==============
+    function renderDashboard() {
+      const t = calcTotals();
+      const maxStudentsDay = Math.max(...DAILY.map(d => d.students));
+      const barsSvg = DAILY.map((d, idx) => {
+        const w = 100 / DAILY.length;
+        const x = idx * w + 1.2;
+        const bw = w - 2.4;
+        const hTotal = (d.students / maxStudentsDay) * 145;
+        const hasSevere = Math.abs(d.diff) >= 8;
+        const fill = hasSevere ? 'var(--error)' : Math.abs(d.diff) >= 4 ? 'var(--warning)' : 'var(--chart-1)';
+        return `
+          <g class="bar-rect" onclick="selectDayFromChart('${d.date}')">
+            <title>${d.day} ${d.date} | الطلاب: ${fmt(d.students)} | المطلوب: ${d.req} | المعين: ${d.assigned} (عجز ${Math.abs(d.diff)})</title>
+            <rect x="${x}%" y="${160 - hTotal}" width="${bw}%" height="${hTotal}" rx="4" fill="${fill}" opacity="0.88"></rect>
+            <text x="${x + bw/2}%" y="${155 - hTotal}" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">${Math.abs(d.diff) > 0 ? d.diff : '✓'}</text>
+            <text x="${x + bw/2}%" y="177" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">${d.date.slice(5)}</text>
+          </g>
+        `;
+      }).join('');
+
+      const proctorShare = Math.round((t.proctorPay / t.grandTotal) * 100);
+      const seniorShare = 100 - proctorShare;
+
+      return `
+        <!-- KPI Row -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+          <div class="card p-4 space-y-1">
+            <div class="text-xs text-[var(--muted-foreground)]">إجمالي الطلاب (طالب-فترة)</div>
+            <div class="text-2xl font-bold num">${fmt(t.totalStudents)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] num">${PERIODS.length} فترة · 13 يوم امتحان</div>
+          </div>
+          <div class="card p-4 space-y-1">
+            <div class="text-xs text-[var(--muted-foreground)]">اللجان المستخدمة</div>
+            <div class="text-2xl font-bold num">${fmt(t.totalRooms)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">من 22 مكان · سعة 696/فترة</div>
+          </div>
+          <div class="card p-4 space-y-1">
+            <div class="text-xs text-[var(--muted-foreground)]">تغطية الملاحظين</div>
+            <div class="text-2xl font-bold num text-[var(--primary)]">${t.pct}%</div>
+            <div class="text-xs text-[var(--muted-foreground)] num">${fmt(t.totalAssigned)} معيّن من ${fmt(t.totalReq)}</div>
+          </div>
+          <div class="card p-4 space-y-1 cursor-pointer hover:border-[var(--error)]" onclick="navigate('allocation', 'empty')">
+            <div class="text-xs text-[var(--muted-foreground)]">عجز الملاحظين واللجان</div>
+            <div class="text-2xl font-bold num text-[var(--error)]">${fmt(t.shortage)}</div>
+            <div class="text-xs text-[var(--error)]">73 لجنة بها عجز (15 فارغة)</div>
+          </div>
+          <div class="card p-4 space-y-1 cursor-pointer hover:border-[var(--success)]" onclick="navigate('payroll', 'summary')">
+            <div class="text-xs text-[var(--muted-foreground)]">الإجمالي المطلوب صرفه</div>
+            <div class="text-2xl font-bold num text-[var(--success)]">${fmt(t.grandTotal)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">ج.م (بدون تأمينات ومعاشات)</div>
+          </div>
+        </section>
+
+        <!-- Real Data Alerts -->
+        <section class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-bold text-sm flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[var(--error)]"></span>
+              تنبيهات فحص ملف الإكسل التلقائية (3 ملاحظات مهمة)
+            </h2>
+            <span class="pill pill-error">تحتاج إجراء</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button onclick="state.selectedPeriodId=10; navigate('allocation','map')" class="text-right p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold text-xs text-[var(--error)]">تجاوز السعة الاستيعابية</span>
+                <span class="pill pill-error num">+1 طالب</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">الفترة #10 (الأحد 2027-01-03 صباحاً) بها <strong class="text-[var(--foreground)] num">697 طالب</strong> مقابل سعة قصوى 696، وفيها عجز 25 ملاحظاً.</p>
+            </button>
+            <button onclick="state.staffOnlyAlerts=true; navigate('staff')" class="text-right p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--warning)] transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold text-xs text-[var(--warning)]">أسماء مفقودة في التدوير</span>
+                <span class="pill pill-warning num">7 صفوف</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">يوجد 7 ملاحظين مفعّلين بـ «ضمن التوزيع التلقائي = نعم» ولهم رقم قومي لكن بدون اسم مما يولّد خانات فارغة.</p>
+            </button>
+            <button onclick="state.staffOnlyAlerts=true; navigate('staff')" class="text-right p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold text-xs text-[var(--primary)]">بيانات ناقصة تحتاج استكمال</span>
+                <span class="pill pill-primary num">رقم قومي</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">تنبيه رقم قومي ناقص للملاحظ «محمود احمد محمود عبدالعليم»، وشيت «حضور الطلاب» ما زال فارغاً (0 صفوف).</p>
+            </button>
+          </div>
+        </section>
+
+        <!-- Chart + Financial Breakdown -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card p-4 lg:col-span-2 space-y-3 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-sm">كثافة الطلاب وعجز الملاحظين على مدار 13 يوماً</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">اضغط على أي يوم لفتح تفاصيله · الرقم أعلى العمود يوضح العجز</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-1)]"></span>عجز بسيط</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--warning)]"></span>متوسط (4-7)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--error)]"></span>مرتفع (8+)</span>
+              </div>
+            </div>
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 700 190" class="w-full min-w-[500px] h-52">${barsSvg}</svg>
+            </div>
+          </div>
+
+          <div class="card p-4 space-y-4">
+            <h2 class="font-bold text-sm">ملخص الصرف والنسب (قرار 247)</h2>
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-[var(--muted-foreground)]">مكافآت الملاحظة (79 فرد)</span>
+                <span class="font-bold num">${fmt(t.proctorPay)} ج.م</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-[var(--muted-foreground)]">اللجان العليا والكنترولات (26 عضو)</span>
+                <span class="font-bold num">${fmt(t.seniorPay)} ج.م</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-[var(--secondary)] overflow-hidden flex">
+                <div style="width:${proctorShare}%; background:var(--chart-1)" title="الملاحظة ${proctorShare}%"></div>
+                <div style="width:${seniorShare}%; background:var(--chart-2)" title="اللجان العليا ${seniorShare}%"></div>
+              </div>
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)] num">
+                <span>الملاحظة ${proctorShare}%</span>
+                <span>اللجان العليا ${seniorShare}%</span>
+              </div>
+            </div>
+
+            <div class="border-t border-[var(--border)] pt-3 space-y-2 text-xs">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">المطلوب الأساسي</span><span class="num font-semibold">${fmt(t.totalReq)} ملاحظة</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">الاحتياطي (${SETTINGS.reservePct}%)</span><span class="num font-semibold">+${fmt(t.reserve)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">الحد الأقصى المسموح</span><span class="num font-bold text-[var(--primary)]">${fmt(t.maxAllowed)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">نسبة ${SETTINGS.tier9Pct}% (من الإجمالي)</span><span class="num">${fmt(t.tier9)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">نسبة ${SETTINGS.tier6Pct}% (من الإجمالي)</span><span class="num">${fmt(t.tier6)}</span></div>
+              <div class="flex justify-between pt-1"><span class="text-[var(--muted-foreground)]">حالة الحد الأقصى</span><span class="pill pill-success">ضمن الحد (543 محتسب)</span></div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function selectDayFromChart(dateStr) {
+      const p = PERIODS.find(x => x.date === dateStr);
+      if (p) {
+        state.selectedPeriodId = p.id;
+        navigate('allocation', 'map');
+        showToast(`تم فتح يوم ${p.day} ${p.date}`);
+      }
+    }
+
+    // ============== VIEW 2: PERIODS & SCHEDULE ==============
+    function renderPeriods() {
+      const tabs = `
+        <div class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto">
+          <button class="tab-btn ${state.subTab==='list'?'active':''}" onclick="state.subTab='list'; render()">الفترات (${PERIODS.length})</button>
+          <button class="tab-btn ${state.subTab==='courses'?'active':''}" onclick="state.subTab='courses'; render()">جدول المواد (70 مقرر · عينة)</button>
+          <button class="tab-btn ${state.subTab==='correction'?'active':''}" onclick="state.subTab='correction'; render()">المواد الخاصة بالتصحيح (67)</button>
+        </div>`;
+
+      if (state.subTab === 'courses') {
+        return `<div class="space-y-4">${tabs}
+          <div class="card overflow-hidden">
+            <div class="p-3 border-b border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span>عرض أول 16 مقرر من أصل 70 مقرر في شيت «الجدول»</span>
+              <span class="pill pill-success">جميع الفترات مسجلة</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr>
+                    <th class="p-3 font-semibold">التاريخ</th>
+                    <th class="p-3 font-semibold">الفترة</th>
+                    <th class="p-3 font-semibold">الكود</th>
+                    <th class="p-3 font-semibold">اسم المادة</th>
+                    <th class="p-3 font-semibold">أستاذ المادة</th>
+                    <th class="p-3 font-semibold">طلاب الفترة</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${COURSES.map(c => `
+                    <tr class="hover:bg-[var(--secondary)]/40">
+                      <td class="p-3 num whitespace-nowrap">${c.date}</td>
+                      <td class="p-3 whitespace-nowrap">${c.slot}</td>
+                      <td class="p-3 font-mono font-semibold text-[var(--primary)]">${c.code}</td>
+                      <td class="p-3 font-medium">${c.name}</td>
+                      <td class="p-3 text-[var(--muted-foreground)]">${c.doctor}</td>
+                      <td class="p-3 num font-semibold">${fmt(c.students)}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      if (state.subTab === 'correction') {
+        return `<div class="space-y-4">${tabs}
+          <div class="card p-4 space-y-3">
+            <div class="text-sm font-bold">كشف المواد الخاصة بالتصحيح (مرتبط تلقائياً بالجدول)</div>
+            <p class="text-xs text-[var(--muted-foreground)]">في ملف الإكسل هذا الشيت يجمع الحضور والغياب والإجمالي لكل مادة لتسليم مظاريف التصحيح للكنترول.</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr><th class="p-2.5">التاريخ</th><th class="p-2.5">الفترة</th><th class="p-2.5">كود المادة</th><th class="p-2.5">اسم المادة</th><th class="p-2.5">حضور</th><th class="p-2.5">غياب</th><th class="p-2.5">الإجمالي</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${COURSES.slice(0,10).map(c => `
+                    <tr>
+                      <td class="p-2.5 num">${c.date}</td>
+                      <td class="p-2.5">${c.slot}</td>
+                      <td class="p-2.5 font-mono text-[var(--primary)]">${c.code}</td>
+                      <td class="p-2.5">${c.name}</td>
+                      <td class="p-2.5"><input type="number" class="input-base w-20 !py-1" placeholder="0" /></td>
+                      <td class="p-2.5"><input type="number" class="input-base w-20 !py-1" placeholder="0" /></td>
+                      <td class="p-2.5 num text-[var(--muted-foreground)]">—</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      const filtered = PERIODS.filter(p => {
+        if (state.periodFilter === 'complete' && p.diff !== 0) return false;
+        if (state.periodFilter === 'shortage' && p.diff === 0) return false;
+        if (state.periodFilter === 'overflow' && p.students <= 696) return false;
+        if (state.periodSlot !== 'all' && p.slot !== state.periodSlot) return false;
+        if (state.periodQuery && !`${p.date} ${p.day} ${p.stage} #${p.id}`.includes(state.periodQuery)) return false;
+        return true;
+      });
+
+      const addForm = state.showAddPeriod ? `
+        <div class="card p-4 border-[var(--primary)] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-[var(--primary)]">إضافة فترة جديدة (حساب تلقائي للأماكن والملاحظين)</h3>
+            <button class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]" onclick="openAddPeriod(false)">إغلاق ✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div><label class="text-xs text-[var(--muted-foreground)] block mb-1">التاريخ</label><input id="npDate" type="date" value="2027-01-19" class="input-base w-full" /></div>
+            <div><label class="text-xs text-[var(--muted-foreground)] block mb-1">الفترة</label>
+              <select id="npSlot" class="input-base w-full"><option>10:00 - 12:00</option><option>1:00 - 3:00</option></select>
+            </div>
+            <div><label class="text-xs text-[var(--muted-foreground)] block mb-1">المرحلة</label>
+              <select id="npStage" class="input-base w-full"><option>بكالريوس</option><option>دراسات عليا</option></select>
+            </div>
+            <div><label class="text-xs text-[var(--muted-foreground)] block mb-1">عدد الطلاب</label><input id="npStudents" type="number" min="1" max="900" value="420" class="input-base w-full num" oninput="previewNewPeriod()" /></div>
+            <div class="flex items-end"><button class="btn-primary w-full justify-center" onclick="submitNewPeriod()">حفظ وحساب الخطة</button></div>
+          </div>
+          <div id="npPreview" class="text-xs text-[var(--muted-foreground)] bg-[var(--secondary)] rounded-lg p-2.5"></div>
+        </div>` : '';
+
+      return `
+        <div class="space-y-4">
+          ${tabs}
+          ${addForm}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="periodSearchInput" value="${state.periodQuery}" oninput="state.periodQuery=this.value; render()" placeholder="بحث بالتاريخ أو اليوم..." class="input-base w-48" />
+              <select onchange="state.periodFilter=this.value; render()" class="input-base">
+                <option value="all" ${state.periodFilter==='all'?'selected':''}>كل الحالات</option>
+                <option value="shortage" ${state.periodFilter==='shortage'?'selected':''}>بها عجز ملاحظين</option>
+                <option value="complete" ${state.periodFilter==='complete'?'selected':''}>مكتملة فقط</option>
+                <option value="overflow" ${state.periodFilter==='overflow'?'selected':''}>تتجاوز السعة (696)</option>
+              </select>
+              <select onchange="state.periodSlot=this.value; render()" class="input-base">
+                <option value="all">الصباحية والمسائية</option>
+                <option value="10:00 - 12:00" ${state.periodSlot==='10:00 - 12:00'?'selected':''}>10:00 - 12:00</option>
+                <option value="1:00 - 3:00" ${state.periodSlot==='1:00 - 3:00'?'selected':''}>1:00 - 3:00</option>
+              </select>
+            </div>
+            <button class="btn-primary" onclick="openAddPeriod(!state.showAddPeriod)">+ إضافة فترة</button>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr>
+                    <th class="p-3">#</th>
+                    <th class="p-3">التاريخ واليوم</th>
+                    <th class="p-3">الفترة</th>
+                    <th class="p-3">المرحلة</th>
+                    <th class="p-3">الطلاب / السعة</th>
+                    <th class="p-3">اللجان</th>
+                    <th class="p-3">الملاحظين</th>
+                    <th class="p-3">الحالة</th>
+                    <th class="p-3">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${filtered.map(p => {
+                    const capPct = Math.min(100, Math.round((p.students / 696) * 100));
+                    const isOver = p.students > 696;
+                    return `
+                    <tr class="hover:bg-[var(--secondary)]/40">
+                      <td class="p-3 num text-[var(--muted-foreground)]">${p.id}</td>
+                      <td class="p-3 whitespace-nowrap">
+                        <div class="font-semibold">${p.day}</div>
+                        <div class="text-[var(--muted-foreground)] num">${p.date}</div>
+                      </td>
+                      <td class="p-3 whitespace-nowrap num">${p.slot}</td>
+                      <td class="p-3"><span class="pill pill-muted">${p.stage}</span></td>
+                      <td class="p-3 min-w-[140px]">
+                        <div class="flex justify-between num mb-1">
+                          <span class="font-bold ${isOver?'text-[var(--error)]':''}">${p.students}</span>
+                          <span class="text-[var(--muted-foreground)]">/ 696</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${capPct}%; background:${isOver?'var(--error)':capPct>90?'var(--warning)':'var(--chart-1)'}"></div>
+                        </div>
+                      </td>
+                      <td class="p-3 num font-semibold">${p.rooms}</td>
+                      <td class="p-3 num">${p.assigned} / ${p.req}</td>
+                      <td class="p-3">
+                        ${isOver ? `<span class="pill pill-error">تجاوز +${p.students-696}</span>` : p.diff === 0 ? `<span class="pill pill-success">مكتمل</span>` : `<span class="pill ${Math.abs(p.diff)>=5?'pill-error':'pill-warning'} num">${p.status}</span>`}
+                      </td>
+                      <td class="p-3">
+                        <button class="btn-secondary !py-1 !px-2.5 !text-xs" onclick="state.selectedPeriodId=${p.id}; navigate('allocation','map')">فتح الخطة</button>
+                      </td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function previewNewPeriod() {
+      const n = Number(document.getElementById('npStudents')?.value || 0);
+      const calc = computeAllocation(n);
+      const el = document.getElementById('npPreview');
+      if (!el) return;
+      el.innerHTML = `المتوقع تلقائياً: <strong class="text-[var(--foreground)] num">${calc.usedRooms} لجنة</strong> · مطلوب <strong class="text-[var(--foreground)] num">${calc.totalReq} ملاحظ</strong>` +
+        (calc.overflow > 0 ? ` · <span class="text-[var(--error)] font-bold">تنبيه: ${calc.overflow} طالب غير مغطى!</span>` : ` · <span class="text-[var(--success)] font-semibold">السعة كافية ✓</span>`);
+    }
+
+    function submitNewPeriod() {
+      const date = document.getElementById('npDate').value || '2027-01-19';
+      const slot = document.getElementById('npSlot').value;
+      const stage = document.getElementById('npStage').value;
+      const students = Number(document.getElementById('npStudents').value || 0);
+      const calc = computeAllocation(students);
+      const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+      const dayName = days[new Date(date).getDay()] || 'الثلاثاء';
+      const nextId = PERIODS.length + 1;
+      PERIODS.push({ id: nextId, date, day: dayName, slot, stage, students, rooms: calc.usedRooms, req: calc.totalReq, assigned: 0, diff: -calc.totalReq, status: `ناقص ${calc.totalReq}` });
+      state.showAddPeriod = false;
+      state.selectedPeriodId = nextId;
+      showToast(`تمت إضافة الفترة #${nextId} وحساب ${calc.usedRooms} لجنة و${calc.totalReq} ملاحظ تلقائياً`);
+      render();
+    }
+
+    // ============== VIEW 3: ALLOCATION & ROOM MAP ==============
+    function renderAllocation() {
+      const p = PERIODS.find(x => x.id === state.selectedPeriodId) || PERIODS[0];
+      const alloc = computeAllocation(p.students);
+
+      const tabs = `
+        <div class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto">
+          <button class="tab-btn ${state.subTab==='map'?'active':''}" onclick="state.subTab='map'; render()">خريطة اللجان (22)</button>
+          <button class="tab-btn ${state.subTab==='dist'?'active':''}" onclick="state.subTab='dist'; render()">كشف التوزيع</button>
+          <button class="tab-btn ${state.subTab==='empty'?'active':''}" onclick="state.subTab='empty'; render()">اللجان الفارغة والعجز (${EMPTY_ROOMS.length} عينة / 73)</button>
+          <button class="tab-btn ${state.subTab==='halls'?'active':''}" onclick="state.subTab='halls'; render()">إدارة الأماكن والسعات</button>
+        </div>`;
+
+      const selector = `
+        <div class="card p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)]">اختر الفترة:</label>
+            <select class="input-base max-w-full" onchange="state.selectedPeriodId=Number(this.value); render()">
+              ${PERIODS.map(x => `<option value="${x.id}" ${x.id===p.id?'selected':''}>#${x.id} · ${x.day} ${x.date} · ${x.slot} (${x.students} طالب)</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="pill pill-primary num">${alloc.usedRooms} / 22 مكان</span>
+            <span class="pill pill-muted num">مطلوب ${alloc.totalReq} ملاحظ</span>
+            <span class="pill ${p.diff===0?'pill-success':'pill-error'} num">معيّن ${p.assigned} (${p.status})</span>
+            ${alloc.overflow > 0 ? `<span class="pill pill-error num">فائض ${alloc.overflow} طالب!</span>` : ''}
+          </div>
+        </div>`;
+
+      if (state.subTab === 'map') {
+        const groups = ['مدرج 1','مدرج 2','مدرج 3','مدرج 4','القاعات','المعامل'];
+        return `<div class="space-y-4">${tabs}${selector}
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${groups.map(g => {
+              const items = alloc.assigned.filter(h => h.group === g);
+              const gStudents = items.reduce((a,b)=>a+b.students,0);
+              const gObs = items.reduce((a,b)=>a+b.obs,0);
+              return `
+              <div class="card p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                  <div class="font-bold text-sm">${g}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] num">${gStudents} طالب · ${gObs} ملاحظ</div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  ${items.map(h => `
+                    <div class="p-2.5 rounded-lg border ${h.used ? 'border-[var(--primary)]/40 bg-[var(--primary)]/5' : 'border-[var(--border)] bg-[var(--background)] opacity-55'} space-y-1">
+                      <div class="text-xs font-semibold truncate" title="${h.name}">${h.name.replace(g,'').trim() || h.name}</div>
+                      <div class="flex items-center justify-between text-xs num">
+                        <span class="${h.used?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${h.students}/${h.cap} طالب</span>
+                        <span class="pill ${h.used?'pill-primary':'pill-muted'} !text-[11px] !px-1.5">${h.obs} م</span>
+                      </div>
+                      <div class="text-[11px] text-[var(--muted-foreground)] truncate">${h.pos.replace('|',' · ')}</div>
+                    </div>`).join('')}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }
+
+      if (state.subTab === 'dist') {
+        return `<div class="space-y-4">${tabs}${selector}
+          <div class="card overflow-hidden">
+            <div class="p-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">عرض تفاعلي لعينة الفترة الأولى (جرّب تغيير حالة الملاحظ إلى «غائب» أو «بديل»)</span>
+              <span class="pill pill-primary">التدوير التلقائي: ${SETTINGS.autoDist?'مفعّل':'موقوف'}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr><th class="p-3">#</th><th class="p-3">اللجنة</th><th class="p-3">اسم الملاحظ</th><th class="p-3">الفئة</th><th class="p-3">الموضع بالمدرج</th><th class="p-3">الحالة</th><th class="p-3">المبلغ</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${DIST_ROWS.map((r, i) => `
+                    <tr class="hover:bg-[var(--secondary)]/40">
+                      <td class="p-3 num">${r.seq}</td>
+                      <td class="p-3 font-medium whitespace-nowrap">${r.room}</td>
+                      <td class="p-3 font-semibold whitespace-nowrap">${r.name}</td>
+                      <td class="p-3"><span class="pill pill-muted">${r.cat}</span></td>
+                      <td class="p-3 text-[var(--muted-foreground)] whitespace-nowrap">${r.pos}</td>
+                      <td class="p-3">
+                        <select class="input-base !py-1 !text-xs" onchange="updateDistStatus(${i}, this.value)">
+                          <option ${r.status==='حضر'?'selected':''}>حضر</option>
+                          <option ${r.status==='غائب'?'selected':''}>غائب</option>
+                          <option ${r.status==='بديل'?'selected':''}>بديل</option>
+                        </select>
+                      </td>
+                      <td class="p-3 num font-bold ${r.status==='غائب'?'text-[var(--error)] line-through':'text-[var(--success)]'}">${r.status==='غائب'?0:SETTINGS.rates[r.cat].ba} ج.م</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      if (state.subTab === 'empty') {
+        return `<div class="space-y-4">${tabs}
+          <div class="card p-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm">اللجان الفارغة والتي ينقصها ملاحظين</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">اضغط «تعيين ملاحظ» لمحاكاة سد العجز وتحديث المؤشرات فوراً</p>
+            </div>
+            <span class="pill pill-error num">${EMPTY_ROOMS.reduce((a,r)=>a+r.miss,0)} ناقص معروض</span>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr><th class="p-3">التاريخ</th><th class="p-3">الفترة</th><th class="p-3">اللجنة / المكان</th><th class="p-3">المطلوب</th><th class="p-3">الموجود</th><th class="p-3">الناقص</th><th class="p-3">الحالة</th><th class="p-3">سد العجز</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${EMPTY_ROOMS.length ? EMPTY_ROOMS.map(r => `
+                    <tr class="hover:bg-[var(--secondary)]/40">
+                      <td class="p-3 num whitespace-nowrap">${r.day} ${r.date}</td>
+                      <td class="p-3 num whitespace-nowrap">${r.slot}</td>
+                      <td class="p-3 font-semibold">${r.room}</td>
+                      <td class="p-3 num">${r.req}</td>
+                      <td class="p-3 num">${r.have}</td>
+                      <td class="p-3 num font-bold text-[var(--error)]">${r.miss}</td>
+                      <td class="p-3"><span class="pill ${r.have===0?'pill-error':'pill-warning'}">${r.status}</span></td>
+                      <td class="p-3"><button class="btn-primary !py-1 !px-2.5 !text-xs" onclick="fillEmptyRoom(${r.id})">+ تعيين ملاحظ</button></td>
+                    </tr>`).join('') : `<tr><td colspan="8" class="p-6 text-center text-[var(--success)] font-bold">تم سد جميع اللجان في هذه العينة!</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      // halls tab
+      return `<div class="space-y-4">${tabs}
+        <div class="card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+              <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                <tr><th class="p-3">الترتيب</th><th class="p-3">اسم المكان</th><th class="p-3">النوع</th><th class="p-3">السعة</th><th class="p-3">أقل ملاحظين</th><th class="p-3">أقصى ملاحظين</th><th class="p-3">متاح؟</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${HALLS.map(h => `
+                  <tr class="hover:bg-[var(--secondary)]/40">
+                    <td class="p-3 num">${h.order}</td>
+                    <td class="p-3 font-semibold">${h.name}</td>
+                    <td class="p-3"><span class="pill pill-muted">${h.type}</span></td>
+                    <td class="p-3 num font-bold">${h.cap}</td>
+                    <td class="p-3 num">${h.minObs}</td>
+                    <td class="p-3 num">${h.maxObs}</td>
+                    <td class="p-3"><span class="pill pill-success">نعم</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function updateDistStatus(idx, val) {
+      DIST_ROWS[idx].status = val;
+      showToast(`تم تحديث حالة ${DIST_ROWS[idx].name} إلى «${val}»`);
+      render();
+    }
+
+    function fillEmptyRoom(id) {
+      const idx = EMPTY_ROOMS.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const room = EMPTY_ROOMS[idx];
+      room.have += 1; room.miss -= 1;
+      const p = PERIODS.find(x => x.date === room.date && x.slot === room.slot);
+      if (p && p.diff < 0) { p.assigned += 1; p.diff += 1; p.status = p.diff === 0 ? 'مكتمل' : `ناقص ${Math.abs(p.diff)}`; }
+      if (room.miss <= 0) EMPTY_ROOMS.splice(idx, 1);
+      else room.status = `ينقصها ${room.miss}`;
+      showToast(`تم تعيين ملاحظ في ${room.room} وتحديث العجز`);
+      render();
+    }
+
+    // ============== VIEW 4: STAFF DIRECTORY ==============
+    function renderStaff() {
+      const cats = ['الكل','موظفين','هيئة معاونة','هيئة تدريس','نسبة 9%','نسبة 6%','عمال'];
+      const filtered = STAFF.filter(s => {
+        if (state.staffCat !== 'الكل' && s.cat !== state.staffCat) return false;
+        if (state.staffOnlyAlerts && !s.alert) return false;
+        if (state.staffQuery && !`${s.name} ${s.job} ${s.nid}`.includes(state.staffQuery)) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            ${STAFF_COUNTS_SUMMARY.map(c => `
+              <button onclick="state.staffCat='${c.cat}'; state.staffOnlyAlerts=false; render()" class="card p-3 text-right hover:border-[var(--primary)] ${state.staffCat===c.cat?'border-[var(--primary)]':''}">
+                <div class="text-xs text-[var(--muted-foreground)]">${c.cat}</div>
+                <div class="text-lg font-bold num">${c.count}</div>
+              </button>`).join('')}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="staffSearchInput" value="${state.staffQuery}" oninput="state.staffQuery=this.value; render()" placeholder="ابحث بالاسم أو الوظيفة..." class="input-base w-52" />
+              <div class="flex flex-wrap gap-1">
+                ${cats.map(c => `<button onclick="state.staffCat='${c}'; render()" class="pill cursor-pointer ${state.staffCat===c?'pill-primary':'pill-muted'}">${c}</button>`).join('')}
+              </div>
+            </div>
+            <label class="text-xs flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" ${state.staffOnlyAlerts?'checked':''} onchange="state.staffOnlyAlerts=this.checked; render()" class="accent-[var(--error)]" />
+              إظهار التنبيهات فقط (الأسماء/الأرقام الناقصة)
+            </label>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="p-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>إجمالي السجلات بالملف: 157 (150 باسم + 7 بدون اسم · 108 في التدوير التلقائي)</span>
+              <span>تم إخفاء منتصف الرقم القومي للخصوصية</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr><th class="p-3">#</th><th class="p-3">الاسم</th><th class="p-3">الرقم القومي</th><th class="p-3">الفئة</th><th class="p-3">الوظيفة</th><th class="p-3">التوزيع التلقائي</th><th class="p-3">رتبة التدوير</th><th class="p-3">التنبيه</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${filtered.map(s => `
+                    <tr class="hover:bg-[var(--secondary)]/40">
+                      <td class="p-3 num text-[var(--muted-foreground)]">${s.id}</td>
+                      <td class="p-3 font-semibold ${s.name==='(بدون اسم)'?'text-[var(--error)]':''}">${s.name} ${s.external?`<span class="pill pill-muted mr-1">${s.external}</span>`:''}</td>
+                      <td class="p-3 font-mono num ${!s.nidValid?'text-[var(--error)] font-bold':''}">${s.nid}</td>
+                      <td class="p-3"><span class="pill pill-muted">${s.cat}</span></td>
+                      <td class="p-3 text-[var(--muted-foreground)]">${s.job}</td>
+                      <td class="p-3">
+                        <button onclick="toggleStaffAuto(${s.id})" class="pill cursor-pointer ${s.auto?'pill-success':'pill-muted'}">${s.auto?'نعم ✓':'لا'}</button>
+                      </td>
+                      <td class="p-3 num">${s.rank ?? '—'}</td>
+                      <td class="p-3">${s.alert?`<span class="pill pill-warning">${s.alert}</span>`:`<span class="text-[var(--success)]">سليم</span>`}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleStaffAuto(id) {
+      const s = STAFF.find(x => x.id === id);
+      if (!s) return;
+      s.auto = !s.auto;
+      showToast(`تم ${s.auto?'تضمين':'استبعاد'} ${s.name} ${s.auto?'في':'من'} التدوير التلقائي`);
+      render();
+    }
+
+    // ============== VIEW 5: ATTENDANCE & DAILY REPORT ==============
+    function renderReports() {
+      const d = state.attendanceDraft;
+      const absent = Math.max(0, d.enrolled - d.present);
+      const uniqueDates = [...new Set(PERIODS.map(p => p.date))];
+      return `
+        <div class="space-y-4">
+          <div class="no-print card p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <select class="input-base" onchange="state.reportDate=this.value; render()">
+                ${uniqueDates.map(dt => `<option value="${dt}" ${dt===state.reportDate?'selected':''}>${dt}</option>`).join('')}
+              </select>
+              <select class="input-base" onchange="state.reportSlot=this.value; render()">
+                <option ${state.reportSlot==='الفترة الصباحية'?'selected':''}>الفترة الصباحية</option>
+                <option ${state.reportSlot==='الفترة المسائية'?'selected':''}>الفترة المسائية</option>
+                <option ${state.reportSlot==='الكل'?'selected':''}>الكل</option>
+              </select>
+              <div class="flex rounded-lg border border-[var(--border)] overflow-hidden text-xs">
+                <button class="px-3 py-1.5 ${state.reportMode==='daily'?'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold':'bg-[var(--background)]'}" onclick="state.reportMode='daily'; render()">التقرير اليومي</button>
+                <button class="px-3 py-1.5 ${state.reportMode==='proctors'?'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold':'bg-[var(--background)]'}" onclick="state.reportMode='proctors'; render()">كشف حضور الملاحظين</button>
+              </div>
+            </div>
+            <button class="btn-primary" onclick="window.print()">طباعة الكشف الرسمي</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Entry Form -->
+            <div class="no-print card p-4 space-y-3">
+              <h3 class="font-bold text-sm">إدخال حضور الطلاب (يغذّي التقرير فوراً)</h3>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div><label class="text-[var(--muted-foreground)] block mb-1">المقيدون (تلقائي)</label><input id="attEnrolled" type="number" class="input-base w-full num" value="${d.enrolled}" oninput="state.attendanceDraft.enrolled=Number(this.value||0); render()" /></div>
+                <div><label class="text-[var(--muted-foreground)] block mb-1">الحضور الفعلي</label><input id="attPresent" type="number" class="input-base w-full num" value="${d.present}" oninput="state.attendanceDraft.present=Number(this.value||0); render()" /></div>
+                <div><label class="text-[var(--muted-foreground)] block mb-1">الغياب (محسوب)</label><div class="input-base num font-bold text-[var(--error)]">${absent}</div></div>
+                <div><label class="text-[var(--muted-foreground)] block mb-1">المعتذرون</label><input id="attExcused" type="number" class="input-base w-full num" value="${d.excused}" oninput="state.attendanceDraft.excused=Number(this.value||0); render()" /></div>
+                <div class="col-span-2"><label class="text-[var(--muted-foreground)] block mb-1">حالات الغش والشغب</label><input id="attCheating" type="number" class="input-base w-full num" value="${d.cheating}" oninput="state.attendanceDraft.cheating=Number(this.value||0); render()" /></div>
+                <div class="col-span-2"><label class="text-[var(--muted-foreground)] block mb-1">ملاحظات أخرى</label><input id="attNotes" type="text" class="input-base w-full" value="${d.notes}" oninput="state.attendanceDraft.notes=this.value; render()" /></div>
+              </div>
+              <button class="btn-secondary w-full justify-center" onclick="showToast('تم حفظ بيانات الحضور في الجلسة')">حفظ بيانات الفترة</button>
+            </div>
+
+            <!-- Print Preview Sheet -->
+            <div class="print-sheet card p-6 lg:col-span-2 space-y-5">
+              ${state.reportMode === 'daily' ? `
+                <div class="text-center border-b-2 border-[var(--border)] pb-4 space-y-1">
+                  <div class="font-bold text-base">كلية الحاسبات والذكاء الاصطناعي — جامعة بني سويف</div>
+                  <div class="text-sm font-semibold text-[var(--primary)]">التقرير اليومي الفعلي عن وضع الامتحانات</div>
+                  <div class="flex flex-wrap justify-center gap-4 text-xs text-[var(--muted-foreground)] pt-1 num">
+                    <span>التاريخ: <strong class="text-[var(--foreground)]">${state.reportDate}</strong></span>
+                    <span>الفترة: <strong class="text-[var(--foreground)]">${state.reportSlot}</strong></span>
+                    <span>الفرقة: <strong class="text-[var(--foreground)]">الثانية + الرابعة (تلقائي)</strong></span>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-center border border-[var(--border)]">
+                    <thead class="bg-[var(--secondary)]">
+                      <tr>
+                        <th class="p-2.5 border border-[var(--border)]">طلاب الفرق</th>
+                        <th class="p-2.5 border border-[var(--border)]">المقيدون</th>
+                        <th class="p-2.5 border border-[var(--border)]">حضور</th>
+                        <th class="p-2.5 border border-[var(--border)]">غياب</th>
+                        <th class="p-2.5 border border-[var(--border)]">المعتذرون</th>
+                        <th class="p-2.5 border border-[var(--border)]">غش وشغب</th>
+                        <th class="p-2.5 border border-[var(--border)]">ملاحظات</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="font-bold num">
+                        <td class="p-3 border border-[var(--border)]">${d.enrolled}</td>
+                        <td class="p-3 border border-[var(--border)]">${d.enrolled}</td>
+                        <td class="p-3 border border-[var(--border)] text-[var(--success)]">${d.present}</td>
+                        <td class="p-3 border border-[var(--border)] text-[var(--error)]">${absent}</td>
+                        <td class="p-3 border border-[var(--border)]">${d.excused || '-'}</td>
+                        <td class="p-3 border border-[var(--border)]">${d.cheating || '-'}</td>
+                        <td class="p-3 border border-[var(--border)] font-normal">${d.notes}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="grid grid-cols-3 gap-4 pt-6 text-xs text-center text-[var(--muted-foreground)]">
+                  <div><div class="font-semibold text-[var(--foreground)] mb-6">رئيس الكنترول</div><div>......................</div></div>
+                  <div><div class="font-semibold text-[var(--foreground)] mb-6">وكيل الكلية للتعليم والطلاب</div><div>......................</div></div>
+                  <div><div class="font-semibold text-[var(--foreground)] mb-6">عميد الكلية</div><div>......................</div></div>
+                </div>
+              ` : `
+                <div class="text-center border-b-2 border-[var(--border)] pb-4 space-y-1">
+                  <div class="font-bold text-base">كشف حضور الملاحظين للعام الجامعي ${SETTINGS.year}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] num">بتاريخ: ${state.reportDate} · الفترة: ${state.reportSlot} · الحضور: ${DIST_ROWS.filter(r=>r.status!=='غائب').length} · الغياب: ${DIST_ROWS.filter(r=>r.status==='غائب').length}</div>
+                </div>
+                <table class="w-full text-xs text-right border border-[var(--border)]">
+                  <thead class="bg-[var(--secondary)]">
+                    <tr><th class="p-2 border border-[var(--border)]">#</th><th class="p-2 border border-[var(--border)]">الاسم</th><th class="p-2 border border-[var(--border)]">مكان الملاحظة</th><th class="p-2 border border-[var(--border)]">التوقيع / البدل</th><th class="p-2 border border-[var(--border)]">ملاحظات</th></tr>
+                  </thead>
+                  <tbody>
+                    ${DIST_ROWS.slice(0,10).map((r,i) => `
+                      <tr>
+                        <td class="p-2 border border-[var(--border)] num">${i+1}</td>
+                        <td class="p-2 border border-[var(--border)] font-medium">${r.name}</td>
+                        <td class="p-2 border border-[var(--border)]">${r.room}</td>
+                        <td class="p-2 border border-[var(--border)] text-[var(--muted-foreground)]">${r.status==='غائب'?'غائب':''}</td>
+                        <td class="p-2 border border-[var(--border)]">${r.status==='بديل'?'بديل':''}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============== VIEW 6: PAYROLL & SENIOR COMMITTEES ==============
+    function renderPayroll() {
+      const t = calcTotals();
+      const tabs = `
+        <div class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto">
+          <button class="tab-btn ${state.subTab==='summary'?'active':''}" onclick="state.subTab='summary'; render()">ملخص الصرف الكلي</button>
+          <button class="tab-btn ${state.subTab==='proctors'?'active':''}" onclick="state.subTab='proctors'; render()">مكافآت الملاحظة (${fmt(t.proctorPay)} ج.م)</button>
+          <button class="tab-btn ${state.subTab==='senior'?'active':''}" onclick="state.subTab='senior'; render()">اللجان العليا والكنترولات (${fmt(t.seniorPay)} ج.م)</button>
+        </div>`;
+
+      if (state.subTab === 'proctors') {
+        const list = PAYOUTS_SAMPLE.filter(x => state.payoutCat === 'الكل' || x.cat === state.payoutCat);
+        return `<div class="space-y-4">${tabs}
+          <div class="flex flex-wrap gap-2 items-center">
+            ${['الكل','موظفين','هيئة معاونة'].map(c => `<button class="pill cursor-pointer ${state.payoutCat===c?'pill-primary':'pill-muted'}" onclick="state.payoutCat='${c}'; render()">${c}</button>`).join('')}
+            <span class="text-xs text-[var(--muted-foreground)] mr-auto">الأسعار تُقرأ مباشرة من شاشة «الإعدادات»</span>
+          </div>
+          <div class="card overflow-hidden"><div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+              <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                <tr><th class="p-3">الاسم</th><th class="p-3">الرقم القومي</th><th class="p-3">الفئة</th><th class="p-3">لجان بكالريوس</th><th class="p-3">دراسات عليا</th><th class="p-3">الأيام</th><th class="p-3">المبلغ المستحق</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${list.map(x => {
+                  const amt = x.ba * SETTINGS.rates[x.cat].ba + x.pg * SETTINGS.rates[x.cat].pg;
+                  return `<tr class="hover:bg-[var(--secondary)]/40">
+                    <td class="p-3 font-semibold">${x.name}</td>
+                    <td class="p-3 num font-mono">${x.nid}</td>
+                    <td class="p-3"><span class="pill pill-muted">${x.cat}</span></td>
+                    <td class="p-3 num">${x.ba}</td>
+                    <td class="p-3 num">${x.pg}</td>
+                    <td class="p-3 num">${x.days}</td>
+                    <td class="p-3 num font-bold text-[var(--success)]">${fmt(amt)} ج.م</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div></div>
+        </div>`;
+      }
+
+      if (state.subTab === 'senior') {
+        return `<div class="space-y-4">${tabs}
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${SENIOR_GROUPS.map((g, idx) => `
+              <div class="card p-3.5 space-y-2">
+                <div class="font-bold text-xs">${g.group}</div>
+                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                  <span>عدد الأعضاء</span><span class="num font-semibold text-[var(--foreground)]">${g.count}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="text-[var(--muted-foreground)]">قيمة الفرد</span>
+                  <input type="number" class="input-base w-24 !py-1 num" value="${g.perHead}" onchange="updateSeniorRate(${idx}, Number(this.value||0))" />
+                </div>
+                <div class="border-t border-[var(--border)] pt-2 flex justify-between text-xs font-bold">
+                  <span>الإجمالي</span><span class="num text-[var(--primary)]">${fmt(g.total)} ج.م</span>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="card overflow-hidden"><div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+              <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                <tr><th class="p-3">الاسم</th><th class="p-3">الصفة</th><th class="p-3">المجموعة</th><th class="p-3">المحمول</th><th class="p-3">المبلغ</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${SENIOR_SAMPLE.map(s => `
+                  <tr><td class="p-3 font-semibold">${s.name}</td><td class="p-3 text-[var(--muted-foreground)]">${s.role}</td><td class="p-3"><span class="pill pill-muted">${s.group}</span></td><td class="p-3 num font-mono">${s.phone}</td><td class="p-3 num font-bold">${fmt(s.amount)} ج.م</td></tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div></div>
+        </div>`;
+      }
+
+      return `<div class="space-y-4">${tabs}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="card p-4 space-y-3">
+            <h3 class="font-bold text-sm">مكافآت الملاحظة حسب الفئة</h3>
+            <table class="w-full text-xs text-right">
+              <thead class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+                <tr><th class="pb-2">الفئة</th><th class="pb-2">أفراد</th><th class="pb-2">وحدات</th><th class="pb-2">السعر</th><th class="pb-2">المبلغ</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${PAYOUTS_SUMMARY.map(c => {
+                  const rate = SETTINGS.rates[c.cat].ba;
+                  return `<tr>
+                    <td class="py-2 font-medium">${c.cat}</td>
+                    <td class="py-2 num">${c.people}</td>
+                    <td class="py-2 num">${c.units}</td>
+                    <td class="py-2 num">${rate}</td>
+                    <td class="py-2 num font-bold">${fmt(c.units * rate)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+              <tfoot class="border-t-2 border-[var(--border)] font-bold">
+                <tr><td class="pt-2">الإجمالي</td><td class="pt-2 num">79</td><td class="pt-2 num">543</td><td></td><td class="pt-2 num text-[var(--primary)]">${fmt(t.proctorPay)} ج.م</td></tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="card p-4 space-y-3">
+            <h3 class="font-bold text-sm">اللجان العليا والكنترولات</h3>
+            <div class="space-y-2 text-xs">
+              ${SENIOR_GROUPS.map(g => `
+                <div class="flex items-center justify-between py-1.5 border-b border-[var(--border)] last:border-0">
+                  <span>${g.group} <span class="text-[var(--muted-foreground)] num">(${g.count} أفراد)</span></span>
+                  <span class="num font-bold">${fmt(g.total)} ج.م</span>
+                </div>`).join('')}
+            </div>
+            <div class="pt-3 border-t-2 border-[var(--border)] flex items-center justify-between text-sm font-bold">
+              <span>الإجمالي العام المطلوب صرفه</span>
+              <span class="num text-[var(--success)]">${fmt(t.grandTotal)} ج.م</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function updateSeniorRate(idx, val) {
+      SENIOR_GROUPS[idx].perHead = val;
+      SENIOR_GROUPS[idx].total = SENIOR_GROUPS[idx].count * val;
+      showToast('تم تحديث قيمة المكافأة وإعادة حساب الإجمالي العام');
+      render();
+    }
+
+    // ============== VIEW 7: SETTINGS & ARCHITECTURE BLUEPRINT ==============
+    function renderSettings() {
+      const tabs = `
+        <div class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto">
+          <button class="tab-btn ${state.subTab==='general'?'active':''}" onclick="state.subTab='general'; render()">الإعدادات وأسعار الوحدات</button>
+          <button class="tab-btn ${state.subTab==='blueprint'?'active':''}" onclick="state.subTab='blueprint'; render()">خريطة البرنامج (17 شيت → 7 شاشات)</button>
+        </div>`;
+
+      if (state.subTab === 'blueprint') {
+        const mappings = [
+          {screen:'لوحة التحكم', sheets:'ابدأ هنا + الملخص + التفريغ', tables:'kpi_snapshots, daily_summary'},
+          {screen:'الجدول والفترات', sheets:'الفترات + الجدول + المواد الخاصه بالتصحيح', tables:'exam_periods, courses, grading_envelopes'},
+          {screen:'خطة اللجان والتوزيع', sheets:'الأماكن + الخطة + التوزيع + اللجان الفارغة', tables:'rooms, period_room_plans, proctor_assignments'},
+          {screen:'قاعدة الملاحظين', sheets:'الملاحظين', tables:'staff, categories, rotation_order'},
+          {screen:'الحضور والتقرير اليومي', sheets:'حضور الطلاب + التقرير اليومي + كشف حضور الملاحظين', tables:'student_attendance, daily_reports'},
+          {screen:'المستحقات واللجان العليا', sheets:'المستحقات + اللجان العليا', tables:'payroll_items, senior_committees, committee_members'},
+          {screen:'الإعدادات', sheets:'الإعدادات', tables:'settings, category_rates, academic_terms'}
+        ];
+        return `<div class="space-y-4">${tabs}
+          <div class="card p-4 space-y-3">
+            <h3 class="font-bold text-sm">مقترح تحويل ملف الإكسل إلى برنامج فعلي (Database & API Blueprint)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">تم دمج الـ 17 شيت في الإكسل إلى 7 شاشات مترابطة تمنع التكرار وتحوّل كل المعادلات إلى خدمات خلفية (Backend Services) واضحة:</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                  <tr><th class="p-3">الشاشة المقترحة</th><th class="p-3">الشيتات المقابلة في الإكسل</th><th class="p-3">جداول قاعدة البيانات (SQL Tables)</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${mappings.map(m => `<tr><td class="p-3 font-bold text-[var(--primary)]">${m.screen}</td><td class="p-3">${m.sheets}</td><td class="p-3 font-mono text-[var(--muted-foreground)]">${m.tables}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card p-4 space-y-2 text-xs">
+            <div class="font-bold text-sm">أهم القواعد البرمجية المستخرجة من معادلات الإكسل</div>
+            <ul class="list-disc list-inside space-y-1.5 text-[var(--muted-foreground)] leading-relaxed">
+              <li><strong class="text-[var(--foreground)]">خوارزمية توزيع اللجان (Room Allocation):</strong> توزيع جشع (Greedy) حسب عمود <code class="font-mono">ترتيب الاستخدام</code> من 1 إلى 22، مع إطلاق تنبيه فوري إذا تجاوز عدد الطلاب إجمالي السعة (696).</li>
+              <li><strong class="text-[var(--foreground)]">التدوير التلقائي للملاحظين (Round-Robin):</strong> يُحسب فقط على السجلات التي <code class="font-mono">is_active_auto = true</code> و<code class="font-mono">full_name IS NOT NULL</code> مع إمكانية تغيير الإزاحة (<code class="font-mono">rot_offset</code>).</li>
+              <li><strong class="text-[var(--foreground)]">الغياب والبديل (Absence Workflow):</strong> تغيير حالة التعيين إلى <code class="font-mono">ABSENT</code> يسقطه تلقائياً من المستحقات وينشئ خانة عجز في «اللجان الفارغة» لاقتراح بديل فوري.</li>
+              <li><strong class="text-[var(--foreground)]">الاستحقاق المالي (Dual Billing):</strong> حساب حسب <code class="font-mono">لجنة</code> للموظفين والهيئة المعاونة والتدريس، أو حسب <code class="font-mono">يوم</code> للعمال، مع فصل تسعيرة البكالريوس عن الدراسات العليا.</li>
+            </ul>
+          </div>
+        </div>`;
+      }
+
+      return `<div class="space-y-4">${tabs}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card p-4 space-y-3">
+            <h3 class="font-bold text-sm">الإعدادات العامة والنسب</h3>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div><label class="text-[var(--muted-foreground)] block mb-1">الفصل الدراسي</label><input class="input-base w-full" value="${SETTINGS.term}" onchange="SETTINGS.term=this.value; render()" /></div>
+              <div><label class="text-[var(--muted-foreground)] block mb-1">العام الجامعي</label><input class="input-base w-full num" value="${SETTINGS.year}" onchange="SETTINGS.year=this.value; render()" /></div>
+              <div class="col-span-2"><label class="text-[var(--muted-foreground)] block mb-1">القسم</label><input class="input-base w-full" value="${SETTINGS.dept}" onchange="SETTINGS.dept=this.value; render()" /></div>
+              <div><label class="text-[var(--muted-foreground)] block mb-1">نسبة الاحتياطي (%)</label><input type="number" class="input-base w-full num" value="${SETTINGS.reservePct}" onchange="SETTINGS.reservePct=Number(this.value||0); showToast('تم تحديث النسب وحساب الحد الأقصى'); render()" /></div>
+              <div><label class="text-[var(--muted-foreground)] block mb-1">إزاحة بداية التدوير</label><input type="number" class="input-base w-full num" value="${SETTINGS.rotOffset}" onchange="SETTINGS.rotOffset=Number(this.value||0); showToast('تم تغيير إزاحة التدوير')" /></div>
+              <div><label class="text-[var(--muted-foreground)] block mb-1">نسبة 9% (%)</label><input type="number" class="input-base w-full num" value="${SETTINGS.tier9Pct}" onchange="SETTINGS.tier9Pct=Number(this.value||0); render()" /></div>
+              <div><label class="text-[var(--muted-foreground)] block mb-1">نسبة 6% (%)</label><input type="number" class="input-base w-full num" value="${SETTINGS.tier6Pct}" onchange="SETTINGS.tier6Pct=Number(this.value||0); render()" /></div>
+            </div>
+            <label class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-xs cursor-pointer">
+              <span class="font-semibold">تفعيل التوزيع التلقائي للأسماء</span>
+              <input type="checkbox" ${SETTINGS.autoDist?'checked':''} onchange="SETTINGS.autoDist=this.checked; render()" class="accent-[var(--primary)] w-4 h-4" />
+            </label>
+          </div>
+
+          <div class="card p-4 space-y-3">
+            <h3 class="font-bold text-sm">أسعار الوحدات حسب الفئة (تجريبي — يحدث المستحقات فوراً)</h3>
+            <table class="w-full text-xs text-right">
+              <thead class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+                <tr><th class="pb-2">الفئة</th><th class="pb-2">الوحدة</th><th class="pb-2">بكالريوس</th><th class="pb-2">دراسات عليا</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${Object.entries(SETTINGS.rates).map(([cat, r]) => `
+                  <tr>
+                    <td class="py-2 font-semibold">${cat}</td>
+                    <td class="py-2"><span class="pill pill-muted">${r.unit}</span></td>
+                    <td class="py-2"><input type="number" class="input-base w-20 !py-1 num" value="${r.ba}" onchange="SETTINGS.rates['${cat}'].ba=Number(this.value||0); showToast('تم تحديث سعر ${cat} وإعادة حساب المستحقات'); render()" /></td>
+                    <td class="py-2"><input type="number" class="input-base w-20 !py-1 num" value="${r.pg}" onchange="SETTINGS.rates['${cat}'].pg=Number(this.value||0); render()" /></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // ============== MASTER RENDER ==============
+    function render() {
+      const activeId = document.activeElement && document.activeElement.id ? document.activeElement.id : null;
+      const selStart = activeId && typeof document.activeElement.selectionStart === 'number' ? document.activeElement.selectionStart : null;
+      renderNav();
+      const mc = document.getElementById('mainContent');
+      if (state.view === 'dashboard') mc.innerHTML = renderDashboard();
+      else if (state.view === 'periods') { mc.innerHTML = renderPeriods(); if (state.showAddPeriod) previewNewPeriod(); }
+      else if (state.view === 'allocation') mc.innerHTML = renderAllocation();
+      else if (state.view === 'staff') mc.innerHTML = renderStaff();
+      else if (state.view === 'reports') mc.innerHTML = renderReports();
+      else if (state.view === 'payroll') mc.innerHTML = renderPayroll();
+      else if (state.view === 'settings') mc.innerHTML = renderSettings();
+      if (activeId) {
+        const nextEl = document.getElementById(activeId);
+        if (nextEl) {
+          nextEl.focus();
+          if (selStart !== null && typeof nextEl.setSelectionRange === 'function') {
+            try { nextEl.setSelectionRange(selStart, selStart); } catch (e) {}
+          }
+        }
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
